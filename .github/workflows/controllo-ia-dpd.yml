@@ -1,0 +1,29 @@
+# Controllo a mano (24/11/2026): delpiccolodiavolo.it risponde ai programmi delle IA? Le intestazioni (_headers) ci sono?
+# Nessun segreto, nessuna modifica: solo letture.
+name: Controllo IA DPD
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  controllo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prove
+        run: |
+          H=https://delpiccolodiavolo.it
+          echo "== intestazioni della Home"; curl -sSI "$H/" | tr -d '\r' | grep -iE '^(HTTP|content-security-policy|x-content-type|link|vary|cache-control)' | cut -c1-120
+          echo "== X-Build della sitemap"; curl -sSI "$H/sitemap.xml" | tr -d '\r' | grep -i '^x-build'
+          for UA in "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)" \
+                    "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ChatGPT-User/1.0; +https://openai.com/bot)" \
+                    "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot)" \
+                    "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)" \
+                    "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)" \
+                    "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Perplexity-User/1.0; +https://perplexity.ai/perplexity-user)" \
+                    "Mozilla/5.0 (compatible; Google-Extended)" "CCBot/2.0 (https://commoncrawl.org/faq/)" \
+                    "meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"; do
+            C=$(curl -s -o /dev/null -w '%{http_code}' -A "$UA" "$H/cuccioli-staffordshire-bull-terrier/")
+            M=$(curl -s -o /dev/null -w '%{http_code}' -A "$UA" -H 'Accept: text/markdown' "$H/")
+            echo "$C pagina · $M markdown · $(echo "$UA" | grep -oE '(GPTBot|ChatGPT-User|OAI-SearchBot|ClaudeBot|PerplexityBot|Perplexity-User|Google-Extended|CCBot|meta-externalagent|Safari)' | head -1)"
+          done
+          echo "== robots.txt (righe con Disallow o aggiunte da Cloudflare)"; curl -sS "$H/robots.txt" | grep -inE 'disallow|cloudflare|managed|^# BEGIN' | head -30
+          echo "== llms.txt"; curl -sS -o /dev/null -w '%{http_code} %{size_download} byte\n' "$H/llms.txt"
