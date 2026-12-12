@@ -23,3 +23,18 @@ jobs:
             sleep 5
           done
           exit 1
+  # 12/12/2026: controllo delle copie di delpiccolodiavolo.it (100 frasi del sito cercate su Google ogni settimana, a pezzi).
+  copie:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Copie del sito
+        run: |
+          for i in $(seq 1 15); do
+            R=$(curl -s -m 120 -X POST https://gestionale.delpiccolodiavolo.it/api/public/copie-giro || echo '{}')
+            echo "pezzo $i: $R" | cut -c1-300
+            echo "$R" | grep -q '"finito":true' && exit 0
+            echo "$R" | grep -q '"ok":false' && exit 1
+            sleep 5
+          done
+          exit 1
